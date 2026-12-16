@@ -95,3 +95,11 @@ The shared platform uses Java `claferc` for both the compiler version check and 
 A server's `config.json` can set `"compiler": "clafer"` for an older Haskell installation, or supply another compiler executable path. The default is `claferc`; a missing compiler is reported rather than silently switching implementations. The existing `addDependency("clafer", ...)` registration identifies the compiler dependency and uses the configured executable.
 
 The web tools already pass the source `.cfr` directly to `clafersg`, including the optimizer, so their default pipelines need no JavaScript export. The optional `claferIG` backends still require their existing installation; their migration is separate.
+
+## Supervised startup (Unix)
+
+The shared `start.sh` checks `claferc --version` and `clafersg --version`, then starts the application's JavaScript server with Node Supervisor. Put the Java bundle launchers and `supervisor` on `PATH`. Neither `clafer` nor `claferIG` is probed. A failed tool check, missing Supervisor or missing server entry point stops startup.
+
+The launcher finds the server beside its `commons` directory regardless of the caller's working directory, watches that server directory and writes its output to `Server/nohup.out`. Each application's `commons` submodule must include this change.
+
+Run the startup contract and compiler-selection checks with `node --test test/startup.test.js test/compiler.test.js`. To exercise installed Java launchers as well, set `CLAFER_STARTUP_TEST_TOOLS` to an extracted Java bundle. The startup tests replace Supervisor with a recorder and block both retired executables.
