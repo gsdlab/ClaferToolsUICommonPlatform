@@ -21,6 +21,7 @@ SOFTWARE.
 */
 var fs = require("fs");
 var os = require("os");
+var pathLib = require("path");
 var config = require('./../config.json');
 var backendConfig = require('./../Backends/backends.json');
 var formatConfig = require('./../Formats/formats.json');
@@ -234,9 +235,41 @@ var getDependencyVersionsText = function(callback)
     return dependencyVersions;
 };
 
+// The three applications register the logical compiler dependency as "clafer".
+// Resolve both that version probe and compilation through the same setting.
+var compilerCommand = function()
+{
+    return config.compiler || "claferc";
+};
+
+// Prefer the installed JAR in the same PATH directory as claferc so the same
+// integration works on Windows and Unix without shadowing an earlier launcher.
+var compilerInvocation = function(args)
+{
+    var command = compilerCommand();
+    if (/\.jar$/i.test(command)) {
+        return { path: "java", args: ["-jar", command].concat(args) };
+    }
+    if (command === "claferc") {
+        var extensions = process.platform === "win32" ? [".exe", ".cmd", ".bat"] : [""];
+        for (var folder of (process.env.PATH || "").split(pathLib.delimiter).filter(Boolean)) {
+            var jar = pathLib.join(folder, "claferc.jar");
+            if (fs.existsSync(jar) && fs.statSync(jar).isFile())
+                return { path: "java", args: ["-jar", jar].concat(args) };
+            for (var ext of extensions) {
+                var candidate = pathLib.join(folder, "claferc" + ext);
+                if (fs.existsSync(candidate) && fs.statSync(candidate).isFile())
+                    return { path: candidate, args: args };
+            }
+        }
+    }
+    return { path: command, args: args };
+};
+
 var addDependency = function(path, args, title, isVitallyImportant)
 {
-    dependencies.push({path : path, args : args, title : title, id: dependencies.length, tool_version: "", vitallyImportant: isVitallyImportant});
+    var invocation = path === "clafer" ? compilerInvocation(args) : { path: path, args: args };
+    dependencies.push({path : invocation.path, args : invocation.args, title : title, id: dependencies.length, tool_version: "", vitallyImportant: isVitallyImportant});
 };
 
 function checkDependency(dependency, callback)
@@ -509,6 +542,8 @@ module.exports.getBackend = getBackend;
 module.exports.getFormat = getFormat;
 module.exports.cleanProcesses = cleanProcesses;
 
+module.exports.compilerCommand = compilerCommand;
+module.exports.compilerInvocation = compilerInvocation;
 module.exports.addDependency = addDependency;
 module.exports.runWithDependencyCheck = runWithDependencyCheck;
 
