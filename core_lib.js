@@ -21,6 +21,7 @@ SOFTWARE.
 */
 var fs = require("fs");
 var os = require("os");
+var pathLib = require("path");
 var config = require('./../config.json');
 var backendConfig = require('./../Backends/backends.json');
 var formatConfig = require('./../Formats/formats.json');
@@ -241,9 +242,24 @@ var compilerCommand = function()
     return config.compiler || "claferc";
 };
 
+// Prefer the installed JAR so the same integration works on Windows and Unix.
+var compilerInvocation = function(args)
+{
+    var command = compilerCommand();
+    if (command === "claferc") {
+        for (var folder of (process.env.PATH || "").split(pathLib.delimiter).filter(Boolean)) {
+            var jar = pathLib.join(folder, "claferc.jar");
+            if (fs.existsSync(jar) && fs.statSync(jar).isFile())
+                return { path: "java", args: ["-jar", jar].concat(args) };
+        }
+    }
+    return { path: command, args: args };
+};
+
 var addDependency = function(path, args, title, isVitallyImportant)
 {
-    dependencies.push({path : path === "clafer" ? compilerCommand() : path, args : args, title : title, id: dependencies.length, tool_version: "", vitallyImportant: isVitallyImportant});
+    var invocation = path === "clafer" ? compilerInvocation(args) : { path: path, args: args };
+    dependencies.push({path : invocation.path, args : invocation.args, title : title, id: dependencies.length, tool_version: "", vitallyImportant: isVitallyImportant});
 };
 
 function checkDependency(dependency, callback)
@@ -517,6 +533,7 @@ module.exports.getFormat = getFormat;
 module.exports.cleanProcesses = cleanProcesses;
 
 module.exports.compilerCommand = compilerCommand;
+module.exports.compilerInvocation = compilerInvocation;
 module.exports.addDependency = addDependency;
 module.exports.runWithDependencyCheck = runWithDependencyCheck;
 
