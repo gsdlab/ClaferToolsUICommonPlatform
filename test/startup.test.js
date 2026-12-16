@@ -41,7 +41,7 @@ async function fixture(t, { missing, fail, noEntry } = {}) {
             + 'printf "%s\\n" "' + name + ' test version"\n');
     }
     const recorder = path.join(root, 'supervisor.cjs');
-    await fs.writeFile(recorder, 'require("node:fs").writeFileSync(process.env.STARTUP_LAUNCHED, JSON.stringify({cwd:process.cwd(),args:process.argv.slice(2)}));');
+    await fs.writeFile(recorder, 'const fs=require("node:fs"), file=process.env.STARTUP_LAUNCHED; fs.writeFileSync(file+".tmp", JSON.stringify({cwd:process.cwd(),args:process.argv.slice(2)})); fs.renameSync(file+".tmp", file);');
     env.STARTUP_RECORDER = recorder;
     if (missing !== 'supervisor') await script('supervisor', 'exec "$STARTUP_NODE" "$STARTUP_RECORDER" "$@"\n');
     function start() {
