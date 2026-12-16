@@ -18,7 +18,7 @@ do
     echo "Starting $file under the supervisor."
     echo "Autorestarting on source code changes."
     echo "Polling for source code changes every minute."
-    nohup supervisor -w . -p60000 "$file" >nohup.out 2>&1 &
+    nohup supervisor -w . -p60000 "$file" </dev/null >>nohup.out 2>&1 &
     exit 0
 done
 

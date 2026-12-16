@@ -16,6 +16,7 @@ async function fixture(t, { missing, fail, noEntry } = {}) {
     const bin = path.join(root, 'tools');
     await fs.mkdir(commons, { recursive: true }); await fs.mkdir(bin);
     await fs.copyFile(path.join(__dirname, '..', 'start.sh'), path.join(commons, 'start.sh'));
+    await fs.mkdir(path.join(server, 'ignored.js'));
     if (!noEntry) await fs.writeFile(path.join(server, 'server with spaces.js'), '// application entry\n');
     const calls = path.join(root, 'calls');
     const launched = path.join(root, 'launched.json');
@@ -41,33 +42,52 @@ async function fixture(t, { missing, fail, noEntry } = {}) {
             + 'printf "%s\\n" "' + name + ' test version"\n');
     }
     const recorder = path.join(root, 'supervisor.cjs');
-    await fs.writeFile(recorder, 'const fs=require("node:fs"), file=process.env.STARTUP_LAUNCHED; fs.writeFileSync(file+".tmp", JSON.stringify({cwd:process.cwd(),args:process.argv.slice(2)})); fs.renameSync(file+".tmp", file);');
+    await fs.writeFile(recorder, 'const fs=require("node:fs"), file=process.env.STARTUP_LAUNCHED; fs.writeSync(1, "supervisor launched\\n"); fs.writeFileSync(file+".tmp", JSON.stringify({cwd:process.cwd(),args:process.argv.slice(2)})); fs.renameSync(file+".tmp", file);');
     env.STARTUP_RECORDER = recorder;
     if (missing !== 'supervisor') await script('supervisor', 'exec "$STARTUP_NODE" "$STARTUP_RECORDER" "$@"\n');
-    function start() {
-        return spawnSync('/bin/sh', [path.join(commons, 'start.sh')], { cwd: root, env, encoding: 'utf8', timeout: 30000 });
+    function start({ direct = false } = {}) {
+        return direct
+            ? spawnSync('./start.sh', [], { cwd: commons, env, encoding: 'utf8', timeout: 30000 })
+            : spawnSync('/bin/sh', [path.join(commons, 'start.sh')], { cwd: root, env, encoding: 'utf8', timeout: 30000 });
+    }
+    async function waitForLaunch() {
+        const deadline = Date.now() + 10000;
+        while (Date.now() < deadline) {
+            try { return JSON.parse(await fs.readFile(launched, 'utf8')); }
+            catch (e) { if (e.code !== 'ENOENT') throw e; }
+            await delay(25);
+        }
+        assert.fail('Supervisor never started');
     }
     async function recorded() {
         return fs.readFile(calls, 'utf8').then(s => s.trim().split('\n'), e => { if (e.code === 'ENOENT') return []; throw e; });
     }
-    return { start, recorded, launched, server };
+    return { start, waitForLaunch, recorded, launched, root, server, commons };
 }
 
 test('startup checks Java tools and starts the server without either retired executable', unix, async t => {
     const f = await fixture(t);
+    await fs.writeFile(path.join(f.server, 'nohup.out'), 'previous log\n');
     const result = f.start();
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    let launch;
-    const deadline = Date.now() + 10000;
-    while (Date.now() < deadline) {
-        try { launch = JSON.parse(await fs.readFile(f.launched, 'utf8')); break; }
-        catch (e) { if (e.code !== 'ENOENT') throw e; }
-        await delay(25);
-    }
-    assert.ok(launch, 'Supervisor never started');
+    const launch = await f.waitForLaunch();
     assert.equal(launch.cwd, f.server);
     assert.deepEqual(launch.args, ['-w', '.', '-p60000', 'server with spaces.js']);
     assert.deepEqual(await f.recorded(), ['claferc', 'clafersg']);
+    assert.equal(await fs.readFile(path.join(f.server, 'nohup.out'), 'utf8'), 'previous log\nsupervisor launched\n');
+    await assert.rejects(fs.access(path.join(f.root, 'nohup.out')), { code: 'ENOENT' });
+    await assert.rejects(fs.access(path.join(f.commons, 'nohup.out')), { code: 'ENOENT' });
+});
+
+test('direct execution from commons preserves executable launcher behavior', unix, async t => {
+    const f = await fixture(t);
+    const result = f.start({ direct: true });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const launch = await f.waitForLaunch();
+    assert.equal(launch.cwd, f.server);
+    assert.deepEqual(launch.args, ['-w', '.', '-p60000', 'server with spaces.js']);
+    assert.deepEqual(await f.recorded(), ['claferc', 'clafersg']);
+    assert.equal(await fs.readFile(path.join(f.server, 'nohup.out'), 'utf8'), 'supervisor launched\n');
 });
 
 for (const missing of ['claferc', 'clafersg', 'supervisor']) {
@@ -76,7 +96,8 @@ for (const missing of ['claferc', 'clafersg', 'supervisor']) {
         const result = f.start();
         assert.notEqual(result.status, 0, result.stdout + result.stderr);
         await assert.rejects(fs.access(f.launched), { code: 'ENOENT' });
-        assert.ok((await f.recorded()).every(name => name === 'claferc' || name === 'clafersg'));
+        const expected = missing === 'claferc' ? [] : missing === 'clafersg' ? ['claferc'] : ['claferc', 'clafersg'];
+        assert.deepEqual(await f.recorded(), expected);
     });
 }
 for (const fail of ['claferc', 'clafersg']) {
@@ -93,4 +114,5 @@ test('missing application entry point is an error', unix, async t => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /No server JavaScript entry point/);
     await assert.rejects(fs.access(f.launched), { code: 'ENOENT' });
+    assert.deepEqual(await f.recorded(), ['claferc', 'clafersg']);
 });
