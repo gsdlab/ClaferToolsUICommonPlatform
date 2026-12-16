@@ -9,7 +9,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const unix = { skip: process.platform === 'win32' ? 'start.sh is a Unix launcher' : false };
 
 async function fixture(t, { missing, fail, noEntry } = {}) {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'Clafer startup & spaces '));
+    const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'Clafer startup & spaces ')));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     const server = path.join(root, 'Server');
     const commons = path.join(server, 'commons');
