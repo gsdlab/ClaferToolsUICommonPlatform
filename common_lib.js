@@ -503,7 +503,7 @@ var runClaferCompiler = function(key, specifiedArgs, genericArgs, onComplete)
         var process = core.getProcess(key);
         var output = "";
 
-        process.clafer_compiler = spawn("clafer", args.map(inSession(process)), { cwd: process.folder });
+        process.clafer_compiler = spawn(core.compilerCommand(), args.map(inSession(process)), { cwd: process.folder });
 
         process.clafer_compiler.on("error", function (err)
         {

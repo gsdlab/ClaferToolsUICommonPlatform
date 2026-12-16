@@ -234,9 +234,16 @@ var getDependencyVersionsText = function(callback)
     return dependencyVersions;
 };
 
+// The three applications register the logical compiler dependency as "clafer".
+// Resolve both that version probe and compilation through the same setting.
+var compilerCommand = function()
+{
+    return config.compiler || "claferc";
+};
+
 var addDependency = function(path, args, title, isVitallyImportant)
 {
-    dependencies.push({path : path, args : args, title : title, id: dependencies.length, tool_version: "", vitallyImportant: isVitallyImportant});
+    dependencies.push({path : path === "clafer" ? compilerCommand() : path, args : args, title : title, id: dependencies.length, tool_version: "", vitallyImportant: isVitallyImportant});
 };
 
 function checkDependency(dependency, callback)
@@ -509,6 +516,7 @@ module.exports.getBackend = getBackend;
 module.exports.getFormat = getFormat;
 module.exports.cleanProcesses = cleanProcesses;
 
+module.exports.compilerCommand = compilerCommand;
 module.exports.addDependency = addDependency;
 module.exports.runWithDependencyCheck = runWithDependencyCheck;
 

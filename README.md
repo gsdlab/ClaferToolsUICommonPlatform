@@ -87,3 +87,11 @@ Need help?
 
 * Visit [language's website](http://clafer.org).
 * Report issues to [issue tracker](https://github.com/gsdlab/ClaferToolsUICommonPlatform/issues)
+
+## Compiler selection (0.6.1)
+
+The shared platform uses Java `claferc` for both the compiler version check and every compilation run. Install the Clafer Tools 0.6.1 Java bundle, including uppercase `HTML` mode support used by ClaferIDE, and put its launchers on `PATH`. Updating this shared submodule is required in ClaferIDE, ClaferConfigurator and ClaferMooVisualizer.
+
+A server's `config.json` can set `"compiler": "clafer"` for an older Haskell installation, or supply another compiler executable path. The default is `claferc`; a missing compiler is reported rather than silently switching implementations. The existing `addDependency("clafer", ...)` registration identifies the compiler dependency and uses the configured executable.
+
+The web tools already pass the source `.cfr` directly to `clafersg`, including the optimizer, so their default pipelines need no JavaScript export. The optional `claferIG` backends still require their existing installation; their migration is separate.
