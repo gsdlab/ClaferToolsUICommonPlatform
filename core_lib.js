@@ -242,15 +242,25 @@ var compilerCommand = function()
     return config.compiler || "claferc";
 };
 
-// Prefer the installed JAR so the same integration works on Windows and Unix.
+// Prefer the installed JAR in the same PATH directory as claferc so the same
+// integration works on Windows and Unix without shadowing an earlier launcher.
 var compilerInvocation = function(args)
 {
     var command = compilerCommand();
+    if (/\.jar$/i.test(command)) {
+        return { path: "java", args: ["-jar", command].concat(args) };
+    }
     if (command === "claferc") {
+        var extensions = process.platform === "win32" ? [".exe", ".cmd", ".bat"] : [""];
         for (var folder of (process.env.PATH || "").split(pathLib.delimiter).filter(Boolean)) {
             var jar = pathLib.join(folder, "claferc.jar");
             if (fs.existsSync(jar) && fs.statSync(jar).isFile())
                 return { path: "java", args: ["-jar", jar].concat(args) };
+            for (var ext of extensions) {
+                var candidate = pathLib.join(folder, "claferc" + ext);
+                if (fs.existsSync(candidate) && fs.statSync(candidate).isFile())
+                    return { path: candidate, args: args };
+            }
         }
     }
     return { path: command, args: args };

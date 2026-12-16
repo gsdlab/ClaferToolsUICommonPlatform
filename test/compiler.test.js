@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
 
-function platform(config = {}, javaBundle = false) {
+function platform(config = {}, javaBundle = false, extra = {}) {
     const spawned = [];
     const session = { windowKey: 'session', folder: '/models with spaces', file: '/models with spaces/model',
         urlFile: 'https://example.org/source.cfr' };
@@ -17,10 +17,14 @@ function platform(config = {}, javaBundle = false) {
         spawned.push({ file, args: Array.from(args), options, child });
         return child;
     }
+    const existing = extra.files ?? (javaBundle ? new Set(['/compiler tools/claferc.jar']) : new Set());
+    const pathEnv = extra.pathEnv ?? (javaBundle ? '/compiler tools' : '');
     let core;
     function load(file) {
         const module = { exports: {} };
-        const context = { module, console: { log() {} }, process: { ...process, env: { ...process.env, PATH: javaBundle ? '/compiler tools' : '' } }, setTimeout, clearTimeout,
+        const context = { module, console: { log() {} },
+            process: { ...process, platform: extra.platform ?? process.platform, env: { ...process.env, PATH: pathEnv } },
+            setTimeout, clearTimeout,
             __dirname: '/application/commons', require: (name) => {
                 if (name === './../config.json') return config;
                 if (name === './../Formats/formats.json') return formats;
@@ -29,7 +33,7 @@ function platform(config = {}, javaBundle = false) {
                 if (name === './../includes.json') return {};
                 if (name === './core_lib') return core;
                 if (name === 'child_process') return { spawn };
-                if (name === 'fs') return { ...fs, readdirSync: () => [], existsSync: (file) => javaBundle && file === '/compiler tools/claferc.jar', statSync: () => ({ isFile: () => true }) };
+                if (name === 'fs') return { ...fs, readdirSync: () => [], existsSync: (file) => existing.has(file), statSync: () => ({ isFile: () => true }) };
                 if (name === 'express' || name === 'multer' || name === 'express-rate-limit') return {};
                 return require(name);
             } };
@@ -71,4 +75,40 @@ test('the Java bundle bypasses platform launchers for both compiler calls', () =
     assert.equal(p.spawned[1].file, 'java');
     assert.deepEqual(p.spawned[1].args.slice(0, 2), ['-jar', '/compiler tools/claferc.jar']);
     assert.equal(p.spawned[1].options.shell, undefined);
+});
+
+test('an earlier claferc launcher on PATH is not shadowed by a later claferc.jar', () => {
+    const p = platform({}, false, {
+        platform: 'linux',
+        pathEnv: ['/first', '/second'].join(path.delimiter),
+        files: new Set([path.join('/first', 'claferc'), path.join('/second', 'claferc.jar')]),
+    });
+    p.core.addDependency('clafer', ['-V'], 'Clafer Compiler', true);
+    p.core.runWithDependencyCheck(() => {});
+    p.common.runClaferCompiler('session', [], ['/models with spaces/model.cfr'], () => {});
+    assert.equal(p.spawned[0].file, path.join('/first', 'claferc'));
+    assert.equal(p.spawned[1].file, path.join('/first', 'claferc'));
+});
+
+test('Windows skips an extensionless Unix claferc launcher and finds a later claferc.jar', () => {
+    const p = platform({}, false, {
+        platform: 'win32',
+        pathEnv: ['/unix-only', '/jar-dir'].join(path.delimiter),
+        files: new Set([path.join('/unix-only', 'claferc'), path.join('/jar-dir', 'claferc.jar')]),
+    });
+    p.core.addDependency('clafer', ['-V'], 'Clafer Compiler', true);
+    p.core.runWithDependencyCheck(() => {});
+    assert.equal(p.spawned[0].file, 'java');
+    assert.deepEqual(p.spawned[0].args, ['-jar', path.join('/jar-dir', 'claferc.jar'), '-V']);
+});
+
+test('an explicit .jar path in config.compiler runs through java -jar', () => {
+    const p = platform({ compiler: '/tools with spaces/claferc.jar' });
+    p.core.addDependency('clafer', ['-V'], 'Clafer Compiler', true);
+    p.core.runWithDependencyCheck(() => {});
+    p.common.runClaferCompiler('session', [], ['/models with spaces/model.cfr'], () => {});
+    assert.equal(p.spawned[0].file, 'java');
+    assert.deepEqual(p.spawned[0].args, ['-jar', '/tools with spaces/claferc.jar', '-V']);
+    assert.equal(p.spawned[1].file, 'java');
+    assert.deepEqual(p.spawned[1].args.slice(0, 2), ['-jar', '/tools with spaces/claferc.jar']);
 });
