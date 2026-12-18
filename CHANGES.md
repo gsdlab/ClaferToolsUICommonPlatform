@@ -1,5 +1,7 @@
 # Release 0.6.1 unreleased
 
+* The instance converter removes the REPL prompts `Choco> `, `Alloy> ` and `Z3> ` of clafersg and claferIG, which replace `ClaferChocoIG> `, `claferIG> ` and `ClaferZ3IG> `.
+
 * The instances' values are read from claferIG's text, which clafersg's Alloy and Z3 backends show (`cost$1 -> 3`), as well as from Choco's (`cost -> int = 3`): the tools' quality values of Alloy's and Z3's variants were empty. A real that Z3 shows as an exact fraction, e.g., `1/3`, is read as a number.
 
 * A failed output of its own compiler run, e.g., Alloy's for a model with decimals, reals or doubles, is labelled `The <run> output is not available:` in the compiler messages, after the successful compilation, instead of reading as a compilation error.

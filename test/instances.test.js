@@ -47,10 +47,10 @@ test("Choco's values follow =", () => {
 test("claferIG's values follow ->, and fractions are numbers", () => {
     const text = instance(1, "aBike$1 : Bike\n  Frame$1 : Feature\n    cost$1 -> 250\n    Feature__weight$1 -> 49/5\n"
         + "  total$1 -> 565/2\n  Bike__weight$2 -> 49/5\n")
-        + "ClaferZ3IG> " + instance(2, "aBike$1 : Bike\n  Frame$1 : Feature\n    cost$1 -> -1/4\n"
+        + "Z3> " + instance(2, "aBike$1 : Bike\n  Frame$1 : Feature\n    cost$1 -> -1/4\n"
         + "    Feature__weight$1 -> 11\n  total$1 -> 1.5\n  Bike__weight$2 -> 11\n");
-    // the prompt before the second instance is the tool's to remove (presentation_specifics)
-    assert.deepStrictEqual(values(text.replaceAll("ClaferZ3IG> ", ""), paths), [[282.5, 9.8, 250], [1.5, 11, -0.25]]);
+    // the converter removes the prompt before the second instance
+    assert.deepStrictEqual(values(text, paths), [[282.5, 9.8, 250], [1.5, 11, -0.25]]);
 });
 
 test("a super clafer and a reference are not values", () => {
