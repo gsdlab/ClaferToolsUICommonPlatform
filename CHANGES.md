@@ -1,5 +1,7 @@
 # Release 0.6.1 unreleased
 
+* The instances' values are read from claferIG's text, which clafersg's Alloy and Z3 backends show (`cost$1 -> 3`), as well as from Choco's (`cost -> int = 3`): the tools' quality values of Alloy's and Z3's variants were empty. A real that Z3 shows as an exact fraction, e.g., `1/3`, is read as a number.
+
 * A failed output of its own compiler run, e.g., Alloy's for a model with decimals, reals or doubles, is labelled `The <run> output is not available:` in the compiler messages, after the successful compilation, instead of reading as a compilation error.
 
 * A backend's `set_int_scope` can be `"static_only": true`: its maximum integer is then not passed for a temporal model, e.g., Choco's 127 of `clafersg (auto)`, which would make Alloy solve traces with 8-bit integers.
