@@ -549,8 +549,8 @@ var runClaferCompiler = function(key, specifiedArgs, genericArgs, onComplete)
             var process = core.getProcess(key);
             core.logSpecific("CC (" + run + "): " + (code != 0 ? "Non-zero" : "Zero") + " Return Value", key);
             process.compiler_codes[run] = code;
-            if (code != 0) // its messages, if they differ from those of the main run
-                process.compiler_message += output;
+            if (code != 0) // its messages, which do not fail the compilation, e.g., Alloy's without decimals
+                process.compiler_message += "The " + run + " output is not available:\n" + output;
             runSeparately(runs.slice(1), onDone);
         });
     };
@@ -787,7 +787,10 @@ var handleControlRequest = function(req, res, settings){
                 args = args.concat(backend.temporal_args);
             }
 
-            if (backend.scope_options && backend.scope_options.set_int_scope && backend.scope_options.set_int_scope.argument) 
+            // a bound for static models only, e.g., Choco's 127 of clafersg (auto), which would make Alloy
+            // solve a temporal model with 8-bit integers
+            if (backend.scope_options && backend.scope_options.set_int_scope && backend.scope_options.set_int_scope.argument
+                && !(backend.scope_options.set_int_scope.static_only && isTemporalModel(process)))
             {
                 var replacement = [
                     {
