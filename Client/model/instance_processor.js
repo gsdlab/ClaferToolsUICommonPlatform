@@ -27,6 +27,13 @@ function InstanceProcessor (sourceXML) {
     this.xmlHelper = new XMLHelper();
 }
 
+// the number of a value: n/d is a fraction, e.g. 49/5 is 9.8; any other text is as Number reads it
+InstanceProcessor.number = function(value)
+{
+	var fraction = /^\s*(-?[0-9]+)\/([0-9]+)\s*$/.exec(value);
+	return fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(value);
+};
+
 // returns the number of instances in the set
 InstanceProcessor.method("getInstanceCount", function() 
 {
@@ -105,8 +112,8 @@ InstanceProcessor.method("getFieldValue", function(instanceIndex, claferPath, ty
 
 			if (type == "string")
 				results.push(value);
-			else if (type == "int") // an integer or a decimal
-				results.push(Number(value));
+			else if (type == "int") // an integer, a decimal, or a real as an exact fraction n/d (Z3)
+				results.push(InstanceProcessor.number(value));
 			else results.push(value);
 
 		}

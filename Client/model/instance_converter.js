@@ -24,7 +24,8 @@ SOFTWARE.
 
 function InstanceConverter(source)
 {
-	this.instances = source.replaceAll("claferIG> ","");
+	// the prompts of clafersg's REPLs and of claferIG, also those before 0.6.1
+	this.instances = ["Choco> ", "Alloy> ", "Z3> ", "ClaferChocoIG> ", "claferIG> ", "ClaferZ3IG> "].reduce(function(text, prompt) { return text.replaceAll(prompt, ""); }, source);
 	this.residualText = "";
 }
 
@@ -172,11 +173,22 @@ InstanceConverter.method("convertFromClaferMooOutputToXML", function(){
 			var claferId = claferParts[0];
 			var claferCounter = claferParts[1];
 				
-			var superClafer = lineMatch[2].trim();
+			// Choco's text has the value after " = " (cost -> int = 3, ref -> A = A$1), claferIG's
+			// (Alloy's and Z3's) after "->" (cost$1 -> 3, Feature$1 : Base -> 3). A value of
+			// claferIG's text that has "=" in it, e.g. a string, is cut there.
+			var declaration = lineMatch[2];
+			value = lineMatch[3].trim(); // value can be numeric or another instance clafer, it does not matter
+			var arrow = declaration.indexOf("->");
+			if (arrow >= 0)
+			{
+				if (s.indexOf("=") < 0)
+					value = declaration.substring(arrow + 2).trim();
+				declaration = declaration.substring(0, arrow);
+			}
+
+			var superClafer = declaration.trim();
 			if (superClafer == "clafer")
 				superClafer = "";
-
-			value = lineMatch[3].trim(); // value can be numeric or another instance clafer, it does not matter
 			result += '\n<clafer id="' + claferId + '" counter="' + claferCounter + '">';
 			result += '<super>' + superClafer + '</super>';
 			result += '<value v="' + value.encodeHTML() + '"/>';
