@@ -1,6 +1,6 @@
 # Release 0.6.1 unreleased
 
-* The instance converter removes the REPL prompts `Choco> `, `Alloy> ` and `Z3> ` of clafersg and claferIG, which replace `ClaferChocoIG> `, `claferIG> ` and `ClaferZ3IG> `.
+* The instance converter removes the REPL prompts `Choco> `, `Alloy> ` and `Z3> ` of clafersg and claferIG, which replace `ClaferChocoIG> `, `claferIG> ` and `ClaferZ3IG> `; it removes those too, for the tools before 0.6.1.
 
 * The instances' values are read from claferIG's text, which clafersg's Alloy and Z3 backends show (`cost$1 -> 3`), as well as from Choco's (`cost -> int = 3`): the tools' quality values of Alloy's and Z3's variants were empty. A real that Z3 shows as an exact fraction, e.g., `1/3`, is read as a number.
 

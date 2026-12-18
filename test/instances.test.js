@@ -51,6 +51,8 @@ test("claferIG's values follow ->, and fractions are numbers", () => {
         + "    Feature__weight$1 -> 11\n  total$1 -> 1.5\n  Bike__weight$2 -> 11\n");
     // the converter removes the prompt before the second instance
     assert.deepStrictEqual(values(text, paths), [[282.5, 9.8, 250], [1.5, 11, -0.25]]);
+    // and the prompts of clafersg and claferIG before 0.6.1
+    assert.deepStrictEqual(values(text.replace("Z3> ", "ClaferZ3IG> "), paths), [[282.5, 9.8, 250], [1.5, 11, -0.25]]);
 });
 
 test("a super clafer and a reference are not values", () => {

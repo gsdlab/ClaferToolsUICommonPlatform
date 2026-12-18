@@ -24,8 +24,8 @@ SOFTWARE.
 
 function InstanceConverter(source)
 {
-	// the prompts of clafersg's REPLs, and of claferIG's
-	this.instances = ["Choco> ", "Alloy> ", "Z3> "].reduce(function(text, prompt) { return text.replaceAll(prompt, ""); }, source);
+	// the prompts of clafersg's REPLs and of claferIG, also those before 0.6.1
+	this.instances = ["Choco> ", "Alloy> ", "Z3> ", "ClaferChocoIG> ", "claferIG> ", "ClaferZ3IG> "].reduce(function(text, prompt) { return text.replaceAll(prompt, ""); }, source);
 	this.residualText = "";
 }
 
