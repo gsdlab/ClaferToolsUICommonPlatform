@@ -74,3 +74,109 @@ test("a fraction is a number", () => {
     assert.strictEqual(InstanceProcessor.number("2.5"), 2.5);
     assert.ok(Number.isNaN(InstanceProcessor.number("(root-obj (+ (^ x 2) (- 2)) 2)")));
 });
+
+function jsonNode(uid, declarationUid, value, elements = []) {
+    return { uid, declarationUid, ident: declarationUid, value, elements };
+}
+function jsonInstance(elements) { return JSON.stringify({formatVersion: 2, elements}) + "\n"; }
+
+test("JSON uses declaration metadata for quality lookup and keeps qualified identities", () => {
+    const text = jsonInstance([jsonNode("aBike", "aBike", undefined, [
+        jsonNode("subtotal", "total", 282.5),
+        jsonNode("aBike__weight", "Bike__weight", {type: "real", exact: "49/5"}),
+        jsonNode("Frame", "Frame", undefined, [jsonNode("Frame__cost", "cost", 250)])])]);
+    assert.deepStrictEqual(values(text, paths), [[282.5, 9.8, 250]]);
+    const w = page();
+    const xml = new w.InstanceConverter(text).convertFromClaferMooOutputToXML();
+    const doc = new w.DOMParser().parseFromString(xml, "text/xml");
+    const cost = [...doc.getElementsByTagName("clafer")].find(c => c.getAttribute("id") === "cost");
+    assert.equal(cost.getAttribute("instanceUid"), "Frame__cost");
+});
+
+test("mixed JSON and legacy uploads export the original selected instance", () => {
+    const first = '{"formatVersion":2,"elements":[{"uid":"x","declarationUid":"x","value":123456789012345678901234567890,"elements":[]}]}\n';
+    const second = instance(2, "x -> int = 2\n");
+    const third = jsonInstance([jsonNode("x", "x", {type: "real", exact: "1/3"})]);
+    const w = page();
+    const converter = new w.InstanceConverter(first + second + third);
+    const processor = new w.InstanceProcessor(converter.convertFromClaferMooOutputToXML());
+    assert.equal(processor.getInstanceCount(), 3);
+    assert.equal(converter.getInstanceData(1), first);
+    assert.equal(converter.getInstanceData(2), second.replace(/\n*$/, "\n"));
+    assert.equal(converter.getInstanceData(3), third);
+});
+
+test("JSON strings, reference targets and XML characters are preserved", () => {
+    const literal = '&lt; \" < > & Z3> price$1';
+    const text = jsonInstance([jsonNode('a"&', 'A"&', literal), jsonNode("r", "r", "Wheel$1__cost")]);
+    const w = page(), converter = new w.InstanceConverter(text);
+    const xml = converter.convertFromClaferMooOutputToXML();
+    const doc = new w.DOMParser().parseFromString(xml, "text/xml");
+    assert.equal(doc.getElementsByTagName("parsererror").length, 0);
+    assert.equal(JSON.parse(doc.getElementsByTagName("value")[1].getAttribute("v")), literal);
+    const processor = new w.InstanceProcessor(xml);
+    assert.equal(processor.getFieldValue(1, ["root", "r"], "string"), "Wheel$1__cost");
+    const plain = jsonInstance([jsonNode("x", "x", literal)]);
+    const p = new w.InstanceProcessor(new w.InstanceConverter(plain).convertFromClaferMooOutputToXML());
+    assert.equal(p.getFieldValue(1, ["root", "x"], "string"), literal);
+});
+
+test("new JSON rejects duplicate identities and missing declaration mapping", () => {
+    const w = page();
+    assert.throws(() => new w.InstanceConverter(jsonInstance([jsonNode("x", "a", 1), jsonNode("x", "b", 2)]))
+        .convertFromClaferMooOutputToXML(), /Duplicate/);
+    assert.throws(() => new w.InstanceConverter(jsonInstance([{uid: "x", elements: []}]))
+        .convertFromClaferMooOutputToXML(), /Missing declarationUid/);
+});
+
+test("incomplete records remain available without becoming instances", () => {
+    const w = page(), converter = new w.InstanceConverter("Solver ready\n" + jsonInstance([jsonNode("x", "x", 1)]) + '{"elements":');
+    const processor = new w.InstanceProcessor(converter.convertFromClaferMooOutputToXML());
+    assert.equal(processor.getInstanceCount(), 1);
+    assert.equal(converter.residualInstanceText, '{"elements":');
+    assert.equal(converter.residualExtraText, "Solver ready\n");
+});
+
+
+test("JSON values preserve whitespace, NUL and integer token spelling", () => {
+    const w = page();
+    const literal = "a\nb\tc\rd\u0000";
+    const text = jsonInstance([jsonNode("x", "x", literal)]);
+    let xml = new w.InstanceConverter(text).convertFromClaferMooOutputToXML();
+    assert.equal(new w.DOMParser().parseFromString(xml, "text/xml").getElementsByTagName("parsererror").length, 0);
+    assert.equal(new w.InstanceProcessor(xml).getFieldValue(1, ["root", "x"], "string"), literal);
+    const large = '{"formatVersion":2,"elements":[{"uid":"x","declarationUid":"x","value":9007199254740993,"elements":[]}]}\n';
+    xml = new w.InstanceConverter(large).convertFromClaferMooOutputToXML();
+    assert.equal(new w.InstanceProcessor(xml).getFieldValue(1, ["root", "x"], "string"), "9007199254740993");
+});
+
+test("single-state temporal configurations retain explicit declaration mapping", () => {
+    const w = page();
+    const trace = JSON.stringify({states: [{formatVersion: 2, elements: [jsonNode("x$1", "x", 3)]}], loop: 0}) + "\n";
+    const p = new w.InstanceProcessor(new w.InstanceConverter(trace).convertFromClaferMooOutputToXML());
+    assert.equal(p.getFieldValue(1, ["root", "x"], "int"), 3);
+    assert.throws(() => new w.InstanceConverter('{"states":[{"elements":[]},{"elements":[]}],"loop":0}\n')
+        .convertFromClaferMooOutputToXML(), /single-state/);
+});
+
+test("bitvector and unknown JSON primitive value objects are read without failing", () => {
+    const w = page();
+    const text = jsonInstance([
+        jsonNode("a", "a", { type: "bv", width: 8, hex: "0x05", unsigned: "5" }),
+        jsonNode("b", "b", { type: "bv", width: 8, hex: "0x00", unsigned: "0" }),
+        jsonNode("c", "c", { type: "bv", width: 8, hex: "0x0f" }),
+        jsonNode("d", "d", { type: "double", value: 1.5 }),
+        jsonNode("e", "e", { type: "future", value: 42, tag: "<raw>" })
+    ]);
+    const xml = new w.InstanceConverter(text).convertFromClaferMooOutputToXML();
+    const doc = new w.DOMParser().parseFromString(xml, "text/xml");
+    assert.equal(doc.getElementsByTagName("parsererror").length, 0);
+    const p = new w.InstanceProcessor(xml);
+    assert.equal(p.getFieldValue(1, ["root", "a"], "int"), 5);
+    assert.equal(p.getFieldValue(1, ["root", "a"], "string"), "5");
+    assert.equal(p.getFieldValue(1, ["root", "b"], "int"), 0);
+    assert.equal(p.getFieldValue(1, ["root", "b"], "string"), "0");
+    assert.equal(p.getFieldValue(1, ["root", "c"], "int"), 15);
+    assert.equal(p.getFieldValue(1, ["root", "d"], "int"), 1.5);
+    assert.equal(p.getFieldValue(1, ["root", "e"], "string"), '{"type":"future","value":42,"tag":"<raw>"}');
+});
