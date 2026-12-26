@@ -1,5 +1,7 @@
 # Unreleased
 
+* Recognize real and double attributes as numeric fields, so exact rational JSON values produce numeric objective ranges and filters instead of being parsed as text.
+
 * Read structured `clafersg --json` instances using explicit declaration UIDs for feature and objective lookup. Keep qualified instance identities and reference targets separate, accept legacy text and JSON alongside new output, preserve exact values in selected-instance exports, and handle XML characters without changing string values. Supports the coordinated instance naming update in [chocosolver#152](https://github.com/gsdlab/chocosolver/issues/152).
 
 # Release 0.6.1, Dec 22, 2026

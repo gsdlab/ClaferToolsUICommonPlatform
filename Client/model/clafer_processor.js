@@ -80,7 +80,7 @@ ClaferProcessor.method("getAllChildren", function(clafer) {
 
 ClaferProcessor.method("calcClaferType", function(clafer) {
 
-	if (clafer.reference === 'integer' || clafer.reference === 'decimal') // numbers
+	if (['integer', 'decimal', 'real', 'double'].includes(clafer.reference)) // numbers
 		return 'int';
 
 	if (clafer.superClafer === 'string')

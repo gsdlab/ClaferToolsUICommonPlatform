@@ -92,3 +92,11 @@ test("the clafers are shown by their UIDs as they are", () => {
     assert.strictEqual(table.filterClaferValue("Phone__abc_def$0"), "Phone__abc_def");
     assert.strictEqual(table.prettifyPath("root-Phone-abc_def"), "Phone.abc_def");
 });
+
+test("real and double attributes use numeric filtering and objective ranges", () => {
+    const window = page();
+    const processor = Object.create(window.ClaferProcessor.prototype);
+    for (const reference of ["integer", "decimal", "real", "double"])
+        assert.strictEqual(processor.calcClaferType({ reference }), "int", reference);
+    window.close();
+});
