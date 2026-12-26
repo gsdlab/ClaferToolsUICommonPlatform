@@ -1,6 +1,6 @@
 # Unreleased
 
-* Recognize real and double attributes as numeric fields, so exact rational JSON values produce numeric objective ranges and filters instead of being parsed as text.
+* Recognize `real`, `double`, and `bv<N>` bitvector attributes as numeric fields for objective ranges, sorting, and filtering while preserving exact numeric/rational tokens in table display. Read `bv` JSON values via their unsigned representation and fall back to JSON text for unknown primitive value objects.
 
 * Read structured `clafersg --json` instances using explicit declaration UIDs for feature and objective lookup. Keep qualified instance identities and reference targets separate, accept legacy text and JSON alongside new output, preserve exact values in selected-instance exports, and handle XML characters without changing string values. Supports the coordinated instance naming update in [chocosolver#152](https://github.com/gsdlab/chocosolver/issues/152).
 

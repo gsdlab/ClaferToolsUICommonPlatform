@@ -158,3 +158,25 @@ test("single-state temporal configurations retain explicit declaration mapping",
     assert.throws(() => new w.InstanceConverter('{"states":[{"elements":[]},{"elements":[]}],"loop":0}\n')
         .convertFromClaferMooOutputToXML(), /single-state/);
 });
+
+test("bitvector and unknown JSON primitive value objects are read without failing", () => {
+    const w = page();
+    const text = jsonInstance([
+        jsonNode("a", "a", { type: "bv", width: 8, hex: "0x05", unsigned: "5" }),
+        jsonNode("b", "b", { type: "bv", width: 8, hex: "0x00", unsigned: "0" }),
+        jsonNode("c", "c", { type: "bv", width: 8, hex: "0x0f" }),
+        jsonNode("d", "d", { type: "double", value: 1.5 }),
+        jsonNode("e", "e", { type: "future", value: 42, tag: "<raw>" })
+    ]);
+    const xml = new w.InstanceConverter(text).convertFromClaferMooOutputToXML();
+    const doc = new w.DOMParser().parseFromString(xml, "text/xml");
+    assert.equal(doc.getElementsByTagName("parsererror").length, 0);
+    const p = new w.InstanceProcessor(xml);
+    assert.equal(p.getFieldValue(1, ["root", "a"], "int"), 5);
+    assert.equal(p.getFieldValue(1, ["root", "a"], "string"), "5");
+    assert.equal(p.getFieldValue(1, ["root", "b"], "int"), 0);
+    assert.equal(p.getFieldValue(1, ["root", "b"], "string"), "0");
+    assert.equal(p.getFieldValue(1, ["root", "c"], "int"), 15);
+    assert.equal(p.getFieldValue(1, ["root", "d"], "int"), 1.5);
+    assert.equal(p.getFieldValue(1, ["root", "e"], "string"), '{"type":"future","value":42,"tag":"<raw>"}');
+});

@@ -29,6 +29,7 @@ function DataTable (dataSource)
 
 DataTable.method("clear", function(){
     this.matrix = new Array();   // the matrix in the form [{'clafer1' : value11, 'clafer2' : value12, ...}, {'clafer1' : value21, 'clafer2' : value22},]
+    this.displayMatrix = {}; // exact display tokens for numeric cells, keyed by row id -> { path: string }
     this.instanceIds = new Array(); // instance ids
     this.fields = new Array(); // fields (features and quality attributes)
     this.title = "";
@@ -76,6 +77,7 @@ DataTable.method("loadFromXMLDataSource", function()
 
     this.instanceIds = [];
     this.matrix = [];
+    this.displayMatrix = {};
 
     this.abstractClaferOutput = new Array();
     var current = this.abstractClaferTree;
@@ -105,6 +107,7 @@ DataTable.method("loadFromXMLDataSource", function()
         field.type = output[i].type;
         field.card = output[i].card;
         field.em = null; // null means not effectively mandatory, else it has the common value for all the instances
+        field.emDisplay = null;
 
         if(output[i].reference) {
            field.reference = output[i].reference;
@@ -119,24 +122,36 @@ DataTable.method("loadFromXMLDataSource", function()
     {
         var currentMatrixRow = new Object();      
         currentMatrixRow["id"] = i;
+        var currentDisplayRow = new Object();
 
         for (var j = 0; j < this.fields.length; j++)
         {
-            sVal = this.instanceProcessor.getFieldValue(i, this.fields[j].pathAsArray, this.fields[j].type);
-            currentMatrixRow[this.fields[j].path] = sVal;
+            var field = this.fields[j];
+            sVal = this.instanceProcessor.getFieldValue(i, field.pathAsArray, field.type);
+            currentMatrixRow[field.path] = sVal;
+
+            var dVal = field.type === "int"
+                ? this.instanceProcessor.getFieldValue(i, field.pathAsArray, "string")
+                : sVal;
+            if (field.type === "int")
+            {
+                currentDisplayRow[field.path] = dVal;
+            }
 
             /* check for effective mandatory fields */
             if (emCheckComplete[j] === false)
             {
-                if (this.fields[j].em === null)
+                if (field.em === null)
                 {
-                    this.fields[j].em = sVal;
+                    field.em = sVal;
+                    field.emDisplay = dVal;
                 }
                 else
                 {
-                    if (this.fields[j].em !== sVal)
+                    if (field.em !== sVal || field.emDisplay !== dVal)
                     {
-                        this.fields[j].em = null;
+                        field.em = null;
+                        field.emDisplay = null;
                         emCheckComplete[j] = true;
                     }
                 }
@@ -144,6 +159,7 @@ DataTable.method("loadFromXMLDataSource", function()
         }
 
         this.matrix.push(currentMatrixRow);        
+        this.displayMatrix[i] = currentDisplayRow;
 
     }
 });
@@ -227,6 +243,16 @@ DataTable.method("subsetByInstanceIds", function(requiredInstanceIds)
     result.matrix = this.matrix.filter(function(p, i){
         return (requiredInstanceIds.indexOf(p.id) >= 0); 
     });
+    result.displayMatrix = {};
+    if (this.displayMatrix)
+    {
+        for (var i = 0; i < requiredInstanceIds.length; i++)
+        {
+            var id = requiredInstanceIds[i];
+            if (this.displayMatrix[id])
+                result.displayMatrix[id] = this.displayMatrix[id];
+        }
+    }
     result.title = this.title;
     result.objectives = this.objectives;
 
@@ -306,24 +332,36 @@ DataTable.method("getCommonAndDifferent", function()
     result["diff"].fieldsWithChildren = this.fieldsWithChildren;
     result["diff"].objectives = this.objectives;
 
+    result["common"].displayMatrix = { "Common Value": {} };
+    result["diff"].displayMatrix = this.displayMatrix || {};
+
     var jointInstance = {};
     jointInstance["id"] = "Common Value";
+    var displayMatrix = this.displayMatrix || {};
     
     for (var i = 0; i < this.fields.length; i++)
     {
         var field = this.fields[i];
         var same = true;
         var pivot = null;
+        var pivotDisplay = null;
+        var hasPivot = false;
                 
         for (var j = 0; j < this.instanceCount; j++)
         {
-            if (!pivot)
+            var row = this.matrix[j];
+            var val = row[field.path];
+            var dRow = displayMatrix[row.id];
+            var dVal = (dRow && Object.prototype.hasOwnProperty.call(dRow, field.path)) ? dRow[field.path] : val;
+            if (!hasPivot)
             {
-                pivot = this.matrix[j][field.path];
+                pivot = val;
+                pivotDisplay = dVal;
+                hasPivot = true;
             }
             else
             {
-                if (this.matrix[j][field.path] != pivot)
+                if (val != pivot || dVal != pivotDisplay)
                 {
                     same = false;
                     break;
@@ -335,6 +373,8 @@ DataTable.method("getCommonAndDifferent", function()
         {
             result["common"].fields.push(field);
             jointInstance[field.path] = pivot;
+            if (field.type === "int")
+                result["common"].displayMatrix["Common Value"][field.path] = pivotDisplay;
         }
         else
         {

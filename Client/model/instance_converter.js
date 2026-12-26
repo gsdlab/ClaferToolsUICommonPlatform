@@ -260,7 +260,9 @@ InstanceConverter.parseJSON = function(text) {
     return JSON.parse(encoded, function(key, value) {
         if (typeof value === "string" && value.startsWith(prefix)) {
             var token = value.substring(prefix.length);
-            return key === "value" ? { type: "number", exact: token } : Number(token);
+            return key === "value" && typeof this.uid === "string"
+                ? { type: "number", exact: token }
+                : Number(token);
         }
         return value;
     });
@@ -286,9 +288,11 @@ InstanceConverter.jsonXML = function(model) {
         }
         var value = c.value;
         if (value && typeof value === "object") {
-            if (value.type === "real" || value.type === "number") value = value.exact;
-            else if (value.type === "double") value = value.value;
-            else throw new Error("Unknown JSON primitive value type");
+            if ((value.type === "real" || value.type === "number") && value.exact !== undefined) value = value.exact;
+            else if (value.type === "double" && value.value !== undefined) value = value.value;
+            else if (value.type === "bv" && (value.unsigned !== undefined || value.hex !== undefined))
+                value = value.unsigned !== undefined ? value.unsigned : value.hex;
+            else value = JSON.stringify(value);
         }
         if (value === undefined || value === null) value = "";
         // id is a declaration lookup key; instanceUid and counter are opaque object identities.

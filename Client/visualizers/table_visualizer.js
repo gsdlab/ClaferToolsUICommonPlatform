@@ -254,7 +254,8 @@ TableVisualizer.method("refresh", function(sdata)
 
 			if (d.em !== null) // all values are equal
 			{
-		    	var mappedObject = context.mapValue(d, d.em, true);
+		    	var emVal = (d.emDisplay !== undefined && d.emDisplay !== null) ? d.emDisplay : d.em;
+		    	var mappedObject = context.mapValue(d, emVal, true);
 
 		    	if (mappedObject.elem == 'img')
 		    	{
@@ -391,8 +392,11 @@ TableVisualizer.method("refresh", function(sdata)
   		var path = me.attr("id").substring((context.nodeId + "-").length);
   		var field = context.data.fields.filter(function(el){return el.path == path})[0];
 
+  		var displayMatrix = context.data.displayMatrix || {};
   		var reducedData = context.data.matrix.reduce(function(prev, cur){
-  			prev.push({"value": cur[path], "id": cur.id});
+  			var displayRow = displayMatrix[cur.id];
+  			var display = (displayRow && Object.prototype.hasOwnProperty.call(displayRow, path)) ? displayRow[path] : cur[path];
+  			prev.push({"value": display, "id": cur.id});
   			return prev;
   		}, []);
 
@@ -451,7 +455,8 @@ TableVisualizer.method("refresh", function(sdata)
 
 		if (field.em !== null)
 		{
-	    	var mappedObject = context.mapValue(field, field.em, true);
+	    	var emVal = (field.emDisplay !== undefined && field.emDisplay !== null) ? field.emDisplay : field.em;
+	    	var mappedObject = context.mapValue(field, emVal, true);
 
 	    	if (mappedObject.elem == 'img')
 	    	{
@@ -661,7 +666,7 @@ TableVisualizer.method("mapValue", function(field, sVal, denyEMCheck)
 		{
 			result.hint = field.id + ' = ' + sVal;
 			result.elem = 'span';
-			result.elemContent = sVal;
+			result.elemContent = String(sVal).encodeHTML();
 			result.elemClass = 'number texttosearch';
 		}
 	}
@@ -730,7 +735,8 @@ TableVisualizer.method("mapValue", function(field, sVal, denyEMCheck)
 
 	if (field.em !== null && (denyEMCheck === undefined || denyEMCheck === false ))
 	{
-		result.hint =  'All the values are the same and equal ' + field.em;
+		var emText = (field.emDisplay !== undefined && field.emDisplay !== null) ? field.emDisplay : field.em;
+		result.hint =  'All the values are the same and equal ' + emText;
 		result.elem = 'span';
 		result.elemContent = '&nbsp;';
 		result.tdClass += ' em';
