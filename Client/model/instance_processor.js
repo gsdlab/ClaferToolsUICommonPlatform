@@ -105,7 +105,9 @@ InstanceProcessor.method("getFieldValue", function(instanceIndex, claferPath, ty
 
 				if (current.tagName == "value")
 				{
-					value = current.getAttribute("v").decodeHTML();
+					value = current.getAttribute("v");
+                            if (current.getAttribute("encoding") === "json") value = JSON.parse(value);
+                            else value = value.decodeHTML();
 					break;
 				}
 			}

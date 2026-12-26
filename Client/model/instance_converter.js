@@ -25,11 +25,11 @@ SOFTWARE.
 function InstanceConverter(source)
 {
 	// the prompts of clafersg's REPLs and of claferIG, also those before 0.6.1
-	this.instances = ["Choco> ", "Alloy> ", "Z3> ", "ClaferChocoIG> ", "claferIG> ", "ClaferZ3IG> "].reduce(function(text, prompt) { return text.replaceAll(prompt, ""); }, source);
+	this.instances = ["Choco> ", "Alloy> ", "Z3> ", "ClaferChocoIG> ", "claferIG> ", "ClaferZ3IG> "].reduce(function(text, prompt) { return text.replace(new RegExp("(^|\\n)" + prompt, "g"), "$1"); }, source);
 	this.residualText = "";
 }
 
-InstanceConverter.method("convertFromClaferMooOutputToXML", function(){
+InstanceConverter.method("legacyXML", function(){
 	var myRegExp = /\b([^:= ]*)[ ]*\:?[ ]*([^:=]*)[ \t]*\=?[ \t]*(.*)/;
 	var instanceRegExp = /^=== Instance ([0-9]*) Begin ===$/gm;
 	var instanceEndRegExp = /^[-][-][-] Instance ([0-9]*) End [-][-][-]$/m;
@@ -211,41 +211,107 @@ InstanceConverter.method("convertFromClaferMooOutputToXML", function(){
 	return result;
 });
 
-//returns the data for a single instance
-InstanceConverter.method("getInstanceData", function(instanceID){ // todo: update this function
-	var myRegExp = /\b([^:= ]*)[ ]*\:?[ ]*([^:=]*)[ \t]*\=?[ \t]*([^ ]*)\b/;
-	var instanceRegExp = /^=== Instance ([0-9]*) Begin ===$/gm;
-	var instanceEndRegExp = /^[-][-][-] Instance ([0-9]*) End [-][-][-]$/m;
+// Split complete records without losing their original bytes (including exact numeric values).
+// A solver response and subsequently uploaded legacy text may share one stream.
+InstanceConverter.method("records", function() {
+    var records = [], extra = [], pending = [], number = null;
+    var lines = this.instances.split(/(?<=\n)/);
+    for (var line of lines) {
+        var text = line.trim();
+        if (number !== null) {
+            pending.push(line);
+            if (text === "--- Instance " + number + " End ---") {
+                records.push({ text: pending.join(""), model: null });
+                pending = []; number = null;
+            }
+            continue;
+        }
+        var start = /^=== Instance ([0-9]+) Begin ===$/.exec(text);
+        if (start) { number = start[1]; pending = [line]; continue; }
+        if (text.startsWith("{")) {
+            try {
+                var model = InstanceConverter.parseJSON(text);
+                if (Array.isArray(model.states)) {
+                    if (model.states.length !== 1 || model.loop !== 0)
+                        throw new Error("The variant view requires a single-state trace");
+                    model = model.states[0];
+                }
+                if (!Array.isArray(model.elements)) throw new Error("Expected an instance with elements");
+                records.push({ text: line, model: model });
+            } catch (error) {
+                if (!line.endsWith("\n")) { pending = [line]; break; }
+                throw new Error("Invalid JSON instance: " + error.message);
+            }
+        } else extra.push(line);
+    }
+    this.residualExtraText = extra.join("");
+    this.residualInstanceText = pending.join("");
+    return records;
+});
 
-	var instanceTextArray = new Array();
-	var match = instanceRegExp.exec(this.instances);
+// Preserve primitive numeric token spelling, including integers outside JavaScript's safe range.
+// Quoted strings are tokens too, so numbers within strings are never rewritten.
+InstanceConverter.parseJSON = function(text) {
+    var tokens = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/g;
+    var strings = (text.match(tokens) || []).filter(t => t[0] === '"').map(t => JSON.parse(t));
+    var prefix = "\u0000clafer-number:";
+    while (strings.some(s => s.startsWith(prefix))) prefix += ":";
+    var encoded = text.replace(tokens, token => token[0] === '"' ? token : JSON.stringify(prefix + token));
+    return JSON.parse(encoded, function(key, value) {
+        if (typeof value === "string" && value.startsWith(prefix)) {
+            var token = value.substring(prefix.length);
+            return key === "value" ? { type: "number", exact: token } : Number(token);
+        }
+        return value;
+    });
+};
 
-	if (match == null) // meaning no instances
-	{
-		return "";		
-	}
+InstanceConverter.xmlAttribute = function(value) {
+    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/\n/g, "&#10;").replace(/\r/g, "&#13;").replace(/\t/g, "&#9;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+};
 
-	var mPos1 = 0;
-	var mPos2 = match.index;
+InstanceConverter.jsonXML = function(model) {
+    var escape = InstanceConverter.xmlAttribute;
+    var ids = new Set();
+    function node(c) {
+        if (typeof c.uid !== "string" || !Array.isArray(c.elements)) throw new Error("Invalid JSON instance node");
+        if (ids.has(c.uid)) throw new Error("Duplicate JSON instance ID: " + c.uid);
+        ids.add(c.uid);
+        // New output carries the declaration explicitly. The fallback is only for pre-0.6.2 JSON.
+        var declaration = c.declarationUid;
+        if (typeof declaration !== "string") {
+            if (model.formatVersion >= 2) throw new Error("Missing declarationUid in JSON instance");
+            declaration = c.uid.replace(/\$[0-9]+$/, "");
+        }
+        var value = c.value;
+        if (value && typeof value === "object") {
+            if (value.type === "real" || value.type === "number") value = value.exact;
+            else if (value.type === "double") value = value.value;
+            else throw new Error("Unknown JSON primitive value type");
+        }
+        if (value === undefined || value === null) value = "";
+        // id is a declaration lookup key; instanceUid and counter are opaque object identities.
+        return '<clafer id="' + escape(declaration) + '" instanceUid="' + escape(c.uid)
+            + '" counter="' + escape(c.uid) + '"><super>' + escape(c.super || "")
+            + '</super><value encoding="json" v="' + escape(JSON.stringify(String(value))) + '"/><subclafers>'
+            + c.elements.map(node).join("") + '</subclafers></clafer>';
+    }
+    return '<instance><clafer id="root" counter="0"><super>clafer</super><value v=""/>'
+        + '<subclafers>' + model.elements.map(node).join("") + '</subclafers></clafer></instance>';
+};
 
-	while (match = instanceRegExp.exec(this.instances)) 
-	{
-		mPos1 = mPos2;
-		mPos2 = match.index;
-	    instanceTextArray.push(this.instances.substring(mPos1, mPos2));
-	}
+InstanceConverter.method("convertFromClaferMooOutputToXML", function() {
+    var content = this.records().map(function(record) {
+        if (record.model) return InstanceConverter.jsonXML(record.model);
+        return new InstanceConverter(record.text).legacyXML()
+            .replace(/^<\?xml[^>]*><instances>/, "").replace(/<\/instances>$/, "");
+    }).join("");
+    return '<?xml version="1.0"?><instances>' + content + '</instances>';
+});
 
-	instanceTextArray.push(this.instances.substring(mPos2, this.instances.length));
-
-	var instanceText = instanceTextArray[instanceID - 1];
-	var match = instanceEndRegExp.exec(instanceText);
-
-	if (!match)
-	{
-		return "";
-	}
-
-	instanceText = instanceText.substring(0, match.index + match[0].length) + "\n"; // removing this unnecessary things
-
-	return instanceText;
+// Export a selected instance in its original format; never round-trip numbers through JavaScript.
+InstanceConverter.method("getInstanceData", function(instanceID) {
+    var record = this.records()[instanceID - 1];
+    return record ? record.text.replace(/\n*$/, "\n") : "";
 });

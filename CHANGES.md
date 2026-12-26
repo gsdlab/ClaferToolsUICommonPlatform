@@ -1,3 +1,7 @@
+# Unreleased
+
+* Read structured `clafersg --json` instances using explicit declaration UIDs for feature and objective lookup. Keep qualified instance identities and reference targets separate, accept legacy text and JSON alongside new output, preserve exact values in selected-instance exports, and handle XML characters without changing string values. Supports the coordinated instance naming update in [chocosolver#152](https://github.com/gsdlab/chocosolver/issues/152).
+
 # Release 0.6.1, Dec 22, 2026
 
 * The instance converter removes the REPL prompts `Choco> `, `Alloy> ` and `Z3> ` of clafersg and claferIG, which replace `ClaferChocoIG> `, `claferIG> ` and `ClaferZ3IG> `; it removes those too, for the tools before 0.6.1.
