@@ -90,7 +90,7 @@ Need help?
 
 ## Compiler selection (0.6.1)
 
-The shared platform uses Java `claferc` for both the compiler version check and every compilation run. Install the Clafer Tools 0.6.2 Java bundle, including uppercase `HTML` mode support used by ClaferIDE, and put its launchers on `PATH`. Updating this shared submodule is required in ClaferIDE, ClaferConfigurator and ClaferMooVisualizer.
+The shared platform uses Java `claferc` for both the compiler version check and every compilation run. Install the Clafer Tools 0.7.0 Java bundle, including uppercase `HTML` mode support used by ClaferIDE, and put its launchers on `PATH`. Updating this shared submodule is required in ClaferIDE, ClaferConfigurator and ClaferMooVisualizer.
 
 A server's `config.json` can set `"compiler": "clafer"` for an older Haskell installation, or supply another compiler executable path. The default is `claferc`; a missing compiler is reported rather than silently switching implementations. The existing `addDependency("clafer", ...)` registration identifies the compiler dependency and uses the configured executable.
 

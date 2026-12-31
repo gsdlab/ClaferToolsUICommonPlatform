@@ -280,7 +280,7 @@ InstanceConverter.jsonXML = function(model) {
         if (typeof c.uid !== "string" || !Array.isArray(c.elements)) throw new Error("Invalid JSON instance node");
         if (ids.has(c.uid)) throw new Error("Duplicate JSON instance ID: " + c.uid);
         ids.add(c.uid);
-        // New output carries the declaration explicitly. The fallback is only for pre-0.6.2 JSON.
+        // New output carries the declaration explicitly. The fallback is only for pre-0.7.0 JSON.
         var declaration = c.declarationUid;
         if (typeof declaration !== "string") {
             if (model.formatVersion >= 2) throw new Error("Missing declarationUid in JSON instance");
