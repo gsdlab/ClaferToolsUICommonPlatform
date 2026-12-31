@@ -1,4 +1,4 @@
-# Unreleased
+# Release 0.6.2, Dec 31, 2026
 
 * Recognize `real`, `double`, and `bv<N>` bitvector attributes as numeric fields for objective ranges, sorting, and filtering while preserving exact numeric/rational tokens in table display. Read `bv` JSON values via their unsigned representation and fall back to JSON text for unknown primitive value objects.
 
