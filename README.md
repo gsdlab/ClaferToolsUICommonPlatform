@@ -1,15 +1,17 @@
 ClaferToolsUICommonPlatform
 ===========================
 
-##### v0.4.4
+##### v0.7.0
 
 A superset platform used as a submodule by all the three Clafer Web Tools: [ClaferIDE](https://github.com/gsdlab/ClaferIDE), [ClaferMooVisualizer](https://github.com/gsdlab/ClaferMooVisualizer) and [ClaferConfigurator](https://github.com/gsdlab/ClaferConfigurator).
 
 Contributors
 ------------
 
-* [Alexandr Murashkin](http://gsd.uwaterloo.ca/amurashk). Original developer.
-* [Eldar Khalilov](http://gsd.uwaterloo.ca/ekhalilov). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
+* [Alexandr Murashkin](https://github.com/alex-murashkin). Original developer.
+* [Michał Antkiewicz](https://uwaterloo.ca/waterloo-intelligent-systems-engineering-lab/profiles/michal-antkiewicz). Requirements, development, architecture, testing.
+* [Kacper Bąk](https://kacper.me/). Developer. Migration to the Java compiler and solver, browser tests.
+* [Eldar Khalilov](https://github.com/El-Khalilov). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
 
 Installation
 ------------
@@ -36,14 +38,13 @@ This installation procedure applies to all three web tools, which use the same b
 
 * Getting Binaries
 
-Binary distributions of the release 0.4.4 of Clafer Tools for Windows, Mac, and Linux, can be downloaded from [Clafer Tools - Binary Distributions](http://http://gsd.uwaterloo.ca/clafer-tools-binary-distributions). There you can get binaries for `Clafer Compiler`, `ClaferIG` and the `ClaferChocoIG` backend.
+Binary distributions of Clafer Tools for Windows, macOS, and Linux can be downloaded from [Clafer Tools - Binary Distributions](https://wiselab.uwaterloo.ca/clafer-tools-binary-distributions). They contain the compiler `claferc` and the instance generator `clafersg`, and require Java 21 or later.
 
-The fastest way is to unzip a binary distribution into the folder `<bin>`.  
-By default, `<bin>=/home/clafertools040/bin`
+The fastest way is to unzip a binary distribution into the folder `<bin>`.
 
-* Install [ClaferIG](https://github.com/gsdlab/claferIG) following the installation instructions into `<bin>`.
+* Optionally, install [ClaferIG](https://github.com/gsdlab/claferIG) following the installation instructions into `<bin>`; the default backends do not need it.
 
-* Install [clafersg](https://github.com/gsdlab/clafer-java) (from the repository clafer-java, formerly chocosolver) following the installation instructions into `<bin>`.
+* Instead of using a binary distribution, `claferc` and [clafersg](https://github.com/gsdlab/clafer-java) can be built from source (from the repository clafer-java, formerly chocosolver) following the installation instructions into `<bin>`.
 
 Upgrading to the latest platform
 --------------------------------
@@ -68,10 +69,10 @@ After that, your chagnes to the platform will be saved online. Then, you can pro
 ### Important: Branches must correspond
 
 All related projects are following the *simultaneous release model*.
-The branch `master` contains releases, whereas the branch `develop` contains code under development.
-When building the tools, the branches should match.
-Releases from branches `master` are guaranteed to work well together.
-Development versions from branches `develop` should work well together but this might not always be the case.
+Releases are tagged with the same version number in the repositories of all the tools, and the branch `master`
+contains the latest release and the changes made since.
+When building the tools, check out the same release tag in all the repositories, or `master` in all of them.
+The releases are guaranteed to work well together.
 
 Tests
 -----
