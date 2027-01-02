@@ -25,10 +25,10 @@ The platform should be installed as a Git submodule into `Server/commons` folder
 ```
 git submodule init
 git submodule update
-git submodule foreach git checkout master
+git submodule foreach git checkout main
 ```
 
-When working with a branch other then `master`, you need to checkout that branch in the last command above.
+When working with a branch other then `main`, you need to checkout that branch in the last command above.
 
 Now, in the host project's source files, you can use the capabilities, components and functions of the platform. See files named `Server/Client/configuration.js` of the three listed projects as examples.
 
@@ -69,9 +69,9 @@ After that, your chagnes to the platform will be saved online. Then, you can pro
 ### Important: Branches must correspond
 
 All related projects are following the *simultaneous release model*.
-Releases are tagged with the same version number in the repositories of all the tools, and the branch `master`
+Releases are tagged with the same version number in the repositories of all the tools, and the branch `main`
 contains the latest release and the changes made since.
-When building the tools, check out the same release tag in all the repositories, or `master` in all of them.
+When building the tools, check out the same release tag in all the repositories, or `main` in all of them.
 The releases are guaranteed to work well together.
 
 Tests

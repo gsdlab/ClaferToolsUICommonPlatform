@@ -6,6 +6,8 @@
 
 * README: the current version, binary distributions and contributors, and release tags instead of the former branch `develop`.
 
+* The default branch is now `main` instead of `master`.
+
 # Release 0.7.0, Dec 31, 2026
 
 * Recognize `real`, `double`, and `bv<N>` bitvector attributes as numeric fields for objective ranges, sorting, and filtering while preserving exact numeric/rational tokens in table display. Read `bv` JSON values via their unsigned representation and fall back to JSON text for unknown primitive value objects.
