@@ -1,4 +1,4 @@
-// The values of the instances as the tools read them from clafersg's text: Choco's (cost -> int = 3)
+// The values of the instances as the tools read them from clafersg's text: Choco-solver's (cost -> int = 3)
 // and claferIG's, which the Alloy and Z3 backends print (cost$1 -> 3, weight$2 -> 49/5). Run with
 // `npm test` in a tool's Server folder (jsdom is a dev dependency).
 "use strict";
@@ -38,7 +38,7 @@ function instance(n, body) {
 
 const paths = [["aBike", "total"], ["aBike", "Bike__weight"], ["aBike", "Frame", "cost"]];
 
-test("Choco's values follow =", () => {
+test("Choco-solver's values follow =", () => {
     const text = instance(1, "aBike : Bike \n  Frame : Feature \n    cost -> decimal = 250.0 \n"
         + "    Feature__weight -> decimal = 9.8 \n  total -> decimal = 282.5 \n  Bike__weight -> decimal = 9.8 \n");
     assert.deepStrictEqual(values(text, paths), [[282.5, 9.8, 250]]);

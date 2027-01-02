@@ -173,7 +173,7 @@ InstanceConverter.method("legacyXML", function(){
 			var claferId = claferParts[0];
 			var claferCounter = claferParts[1];
 				
-			// Choco's text has the value after " = " (cost -> int = 3, ref -> A = A$1), claferIG's
+			// Choco-solver's text has the value after " = " (cost -> int = 3, ref -> A = A$1), claferIG's
 			// (Alloy's and Z3's) after "->" (cost$1 -> 3, Feature$1 : Base -> 3). A value of
 			// claferIG's text that has "=" in it, e.g. a string, is cut there.
 			var declaration = lineMatch[2];

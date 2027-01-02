@@ -638,7 +638,7 @@ var collectFormats = function(key, onComplete)
     });
 };
 
-// Whether the compiled model is a temporal (behavioral) Clafer model. The Choco backend
+// Whether the compiled model is a temporal (behavioral) Clafer model. The Choco-solver backend
 // supports only static models. The compiler gives the rich explicit model of a temporal model
 // a trace length in its options ("//# OPTIONS --explicit --tl=10"), and that of a static one
 // none, so each tool compiles the format "rich_explicit_clafer" (-m clafer).
@@ -787,7 +787,7 @@ var handleControlRequest = function(req, res, settings){
                 args = args.concat(backend.temporal_args);
             }
 
-            // a bound for static models only, e.g., Choco's 127 of clafersg (auto), which would make Alloy
+            // a bound for static models only, e.g., Choco-solver's 127 of clafersg (auto), which would make Alloy
             // solve a temporal model with 8-bit integers
             if (backend.scope_options && backend.scope_options.set_int_scope && backend.scope_options.set_int_scope.argument
                 && !(backend.scope_options.set_int_scope.static_only && isTemporalModel(process)))
