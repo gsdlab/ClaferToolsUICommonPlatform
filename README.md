@@ -8,10 +8,10 @@ A superset platform used as a submodule by all the three Clafer Web Tools: [Claf
 Contributors
 ------------
 
-* [Alexandr Murashkin](https://github.com/alex-murashkin). Original developer.
+* [Alexandr Murashkin](https://gsd.uwaterloo.ca/amurashk.html). Original developer.
 * [Michał Antkiewicz](https://uwaterloo.ca/waterloo-intelligent-systems-engineering-lab/profiles/michal-antkiewicz). Requirements, development, architecture, testing.
 * [Kacper Bąk](https://kacper.me/). Developer. Migration to the Java compiler and solver, browser tests.
-* [Eldar Khalilov](https://github.com/El-Khalilov). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
+* [Eldar Khalilov](https://gsd.uwaterloo.ca/ekhalilov.html). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
 
 Installation
 ------------
